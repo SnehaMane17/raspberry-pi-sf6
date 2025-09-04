@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SF6 Monitoring</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>SF6 Gas Monitoring</h1>
+        
+        <div id="data" class="data-box"></div>
+
+        <div class="threshold-box">
+            <h3>Set Threshold</h3>
+            <input type="number" id="thresholdInput" placeholder="Enter threshold">
+            <button onclick="setThreshold()">Set</button>
+            <p id="status"></p>
+        </div>
+    </div>
+
+    <script>
+        async function fetchData() {
+            let res = await fetch("/data");
+            let json = await res.json();
+            let alertMsg = json.alert ? "<b style='color:red'>ALERT!</b>" : "";
+            document.getElementById("data").innerHTML =
+                `Gas Level: ${json.gas_level} ppm <br>
+                 Threshold: ${json.threshold} <br>
+                 ${alertMsg}`;
+        }
+
+        async function setThreshold() {
+            let inputField = document.getElementById("thresholdInput");
+            let val = inputField.value;
+            let res = await fetch("/set-threshold", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: "threshold=" + val
+            });
+            let json = await res.json();
+            if (json.success) {
+                document.getElementById("status").innerText = "Threshold updated to " + json.threshold;
+                inputField.value = "";  // clear input
+                setTimeout(() => { document.getElementById("status").innerText = ""; }, 3000);
+            } else {
+                document.getElementById("status").innerText = "Error: " + json.error;
+            }
+        }
+
+        setInterval(fetchData, 2000);
+        fetchData();
+    </script>
+</body>
+</html>
